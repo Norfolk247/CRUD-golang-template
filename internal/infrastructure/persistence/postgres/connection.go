@@ -9,7 +9,7 @@ import (
 	_ "github.com/lib/pq"
 )
 
-func NewConnection(cfg *config.Config) (*sql.DB, error) {
+func NewConnection(cfg config.Config) (*sql.DB, error) {
 	dataSourceName := fmt.Sprintf(
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
 		cfg.DBHost,

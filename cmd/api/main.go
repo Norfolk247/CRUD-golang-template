@@ -2,36 +2,51 @@ package main
 
 import (
 	"PostsApp/internal/application/post"
+	"context"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"PostsApp/internal/app"
 	"PostsApp/internal/config"
 	httpPost "PostsApp/internal/delivery/http/post"
 	"PostsApp/internal/infrastructure/persistence/postgres"
-	"net/http"
 )
 
 func main() {
+	ctx, stop := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer stop()
+
+	if err := run(ctx); err != nil {
+		log.Printf("application error: %v", err)
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context) error {
 	cfg := config.Load()
-	db, err := postgres.NewConnection(&cfg)
+
+	db, err := postgres.NewConnection(cfg)
 	if err != nil {
-		panic(err)
+		return err
 	}
 	defer db.Close()
 
 	postRepository := postgres.NewPostRepository(db)
-
 	getPostUseCase := post.NewGetPostUseCase(postRepository)
 
-	postHandler := httpPost.NewHandler(
-		getPostUseCase,
-	)
+	postHandler := httpPost.NewHandler(getPostUseCase)
 
 	mux := http.NewServeMux()
 	httpPost.RegisterRoutes(mux, postHandler)
 
-	server := http.Server{
-		Addr:    "localhost:8080",
-		Handler: mux,
-	}
-	for err := server.ListenAndServe(); err != nil; {
-		return
-	}
+	application := app.New(mux, ":8080")
+
+	return application.Run(ctx)
 }

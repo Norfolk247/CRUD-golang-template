@@ -7,7 +7,7 @@
 ### Application initialization
 
 - [ ] Реализовать централизованную сборку зависимостей (repositories, use cases, handlers).
-- [ ] Добавить graceful shutdown HTTP-сервера.
+- [x] Добавить graceful shutdown HTTP-сервера.
 - [ ] Корректно закрывать подключения к БД при завершении приложения.
 
 ### Dependency Injection
