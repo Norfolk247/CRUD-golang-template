@@ -1,7 +1,12 @@
 package app
 
 import (
+	"PostsApp/internal/application/post"
+	"PostsApp/internal/config"
+	httpPost "PostsApp/internal/delivery/http/post"
+	"PostsApp/internal/infrastructure/persistence/postgres"
 	"context"
+	"database/sql"
 	"fmt"
 	"net/http"
 	"time"
@@ -11,12 +16,26 @@ import (
 
 type App struct {
 	httpServer httpDelivery.Server
+	db         *sql.DB
 }
 
-func New(handler http.Handler, addr string) *App {
-	return &App{
-		httpServer: httpDelivery.NewServer(handler, addr),
+func New(cfg config.Config, addr string) (*App, error) {
+	db, err := postgres.NewConnection(cfg)
+	if err != nil {
+		return nil, err
 	}
+
+	postRepository := postgres.NewPostRepository(db)
+	getPostUseCase := post.NewGetPostUseCase(postRepository)
+	postHandler := httpPost.NewHandler(getPostUseCase)
+
+	mux := http.NewServeMux()
+	httpPost.RegisterRoutes(mux, postHandler)
+
+	return &App{
+		httpServer: httpDelivery.NewServer(mux, addr),
+		db:         db,
+	}, nil
 }
 
 func (a *App) Run(ctx context.Context) error {
@@ -49,4 +68,8 @@ func (a *App) Run(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func (a *App) Close() error {
+	return a.db.Close()
 }

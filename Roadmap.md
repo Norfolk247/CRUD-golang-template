@@ -6,9 +6,9 @@
 
 ### Application initialization
 
-- [ ] Реализовать централизованную сборку зависимостей (repositories, use cases, handlers).
+- [x] Реализовать централизованную сборку зависимостей (repositories, use cases, handlers).
 - [x] Добавить graceful shutdown HTTP-сервера.
-- [ ] Корректно закрывать подключения к БД при завершении приложения.
+- [x] Корректно закрывать подключения к БД при завершении приложения.
 
 ### Dependency Injection
 
@@ -102,7 +102,6 @@
 
 ### P1 — Architecture
 
-- Вынести инициализацию приложения в `internal/app`.
 - Вынести router.
 - Добавить единый HTTP response package.
 - Использовать интерфейсы на границах слоёв.

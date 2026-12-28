@@ -1,18 +1,14 @@
 package main
 
 import (
-	"PostsApp/internal/application/post"
 	"context"
 	"log"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"PostsApp/internal/app"
 	"PostsApp/internal/config"
-	httpPost "PostsApp/internal/delivery/http/post"
-	"PostsApp/internal/infrastructure/persistence/postgres"
 )
 
 func main() {
@@ -32,21 +28,15 @@ func main() {
 func run(ctx context.Context) error {
 	cfg := config.Load()
 
-	db, err := postgres.NewConnection(cfg)
+	application, err := app.New(cfg, ":8080")
 	if err != nil {
 		return err
 	}
-	defer db.Close()
-
-	postRepository := postgres.NewPostRepository(db)
-	getPostUseCase := post.NewGetPostUseCase(postRepository)
-
-	postHandler := httpPost.NewHandler(getPostUseCase)
-
-	mux := http.NewServeMux()
-	httpPost.RegisterRoutes(mux, postHandler)
-
-	application := app.New(mux, ":8080")
+	defer func() {
+		if err := application.Close(); err != nil {
+			log.Printf("failed to close app: %v", err)
+		}
+	}()
 
 	return application.Run(ctx)
 }
